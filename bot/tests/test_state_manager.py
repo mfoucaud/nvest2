@@ -96,6 +96,46 @@ class TestAppendTrade(unittest.TestCase):
         self.assertEqual(written[1], new_trade)
 
 
+class TestReadStateTruncated(unittest.TestCase):
+    def test_read_state_truncated_file(self):
+        """_read_file fetch via raw_url si truncated=True."""
+        store = make_store()
+        data = {"AAPL": {"qty": 10, "avg_price": 150.0}}
+
+        raw_resp = MagicMock()
+        raw_resp.raise_for_status = MagicMock()
+        raw_resp.text = json.dumps(data)
+
+        gist_resp = gist_response({
+            "positions.json": {
+                "truncated": True,
+                "raw_url": "https://raw.githubusercontent.com/example",
+                "content": "",
+            }
+        })
+
+        def get_side_effect(url, **kwargs):
+            if "raw.githubusercontent" in url:
+                return raw_resp
+            return gist_resp
+
+        store._session.get = MagicMock(side_effect=get_side_effect)
+        result = store.read_state()
+        self.assertEqual(result, data)
+
+
+class TestReadStateInvalidJson(unittest.TestCase):
+    def test_read_state_invalid_json(self):
+        """read_state lève ValueError si le JSON est corrompu."""
+        store = make_store()
+        store._session.get = MagicMock(return_value=gist_response({
+            "positions.json": {"truncated": False, "content": "invalid json {{{"}
+        }))
+        with self.assertRaises(ValueError) as ctx:
+            store.read_state()
+        self.assertIn("positions.json", str(ctx.exception))
+
+
 class TestFromEnv(unittest.TestCase):
     def test_from_env(self):
         """from_env crée l'instance depuis les variables d'environnement."""
