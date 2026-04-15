@@ -24,11 +24,7 @@ def make_mock_alpaca(price=150.0):
     alpaca = MagicMock()
     alpaca.get_latest_price.return_value = price
     alpaca.market_buy.return_value = OrderRef("buy-1", "AAPL", "buy", "market", 1, 0.0)
-    alpaca.place_limit_sell.side_effect = [
-        OrderRef("l1", "AAPL", "sell", "limit", 0, 0.0),
-        OrderRef("l2", "AAPL", "sell", "limit", 0, 0.0),
-        OrderRef("l3", "AAPL", "sell", "limit", 0, 0.0),
-    ]
+    alpaca.place_limit_sell.return_value = OrderRef("ladder", "AAPL", "sell", "limit", 0, 0.0)
     alpaca.place_stop_sell.return_value = OrderRef("stop-1", "AAPL", "sell", "stop", 1, 142.5)
     return alpaca
 

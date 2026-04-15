@@ -76,6 +76,7 @@ def run_execution(
             alpaca.market_buy(symbol, qty)
 
             # Ordres ladder (seulement si qty >= 3)
+            # Si qty < 3 (ex: action > 66$), ladder_ids reste vide → position couverte par stop uniquement.
             ladder_qty = qty // 3
             ladder_ids = []
             if ladder_qty > 0:
