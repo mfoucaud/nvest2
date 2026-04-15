@@ -30,6 +30,10 @@ class TestRsi:
         rsi = _rsi(closes)
         assert 0 <= rsi <= 100
 
+    def test_flat_series_returns_neutral(self):
+        closes = np.array([100.0] * 20, dtype=float)
+        assert _rsi(closes) == pytest.approx(50.0)
+
 
 class TestSma:
     def test_basic(self):

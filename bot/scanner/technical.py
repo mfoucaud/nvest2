@@ -9,6 +9,8 @@ def _rsi(closes: np.ndarray, period: int = 14) -> float:
     losses = np.where(deltas < 0, -deltas, 0.0)
     avg_gain = float(gains.mean())
     avg_loss = float(losses.mean())
+    if avg_gain == 0 and avg_loss == 0:
+        return 50.0
     if avg_loss == 0:
         return 100.0
     rs = avg_gain / avg_loss
