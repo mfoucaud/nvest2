@@ -20,6 +20,9 @@ class TradingConfig:
     trailing_stop_pct: float = 0.05        # Stop loss à -5% du pic
     trailing_step_pct: float = 0.05        # Remonter le stop tous les +5%
 
+    # Stop loss initial (avant activation du trailing)
+    initial_stop_pct: float = 0.05        # Stop initial à -5% du prix d'achat
+
     @property
     def max_position_size(self) -> float:
         """Taille max en dollars par position."""
