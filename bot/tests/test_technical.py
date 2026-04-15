@@ -107,3 +107,56 @@ class TestRelativeVolume:
     def test_insufficient_data_returns_one(self):
         volumes = np.array([500.0] * 5, dtype=float)
         assert _relative_volume(volumes) == pytest.approx(1.0)
+
+
+from bot.scanner.models import MarketData, SignalResult
+from bot.scanner.technical import TechnicalAnalyzer
+
+
+def make_market_data(n=210, trend="up"):
+    if trend == "up":
+        closes = np.array([100 + i * 0.5 for i in range(n)], dtype=float)
+    else:
+        closes = np.array([200 - i * 0.5 for i in range(n)], dtype=float)
+    volumes = np.array([1_000_000.0] * n, dtype=float)
+    return MarketData(
+        symbol="TEST",
+        closes=closes,
+        highs=closes * 1.01,
+        lows=closes * 0.99,
+        volumes=volumes,
+        current_price=float(closes[-1]),
+    )
+
+
+class TestTechnicalAnalyzer:
+    def setup_method(self):
+        self.analyzer = TechnicalAnalyzer()
+
+    def test_returns_signal_result(self):
+        result = self.analyzer.analyze("TEST", make_market_data())
+        assert isinstance(result, SignalResult)
+        assert result.analyzer_name == "technical"
+
+    def test_score_in_range(self):
+        result = self.analyzer.analyze("TEST", make_market_data())
+        assert 0.0 <= result.score <= 1.0
+
+    def test_bullish_trend_scores_above_half(self):
+        result = self.analyzer.analyze("TEST", make_market_data(trend="up"))
+        assert result.score > 0.5
+
+    def test_bearish_trend_scores_below_half(self):
+        result = self.analyzer.analyze("TEST", make_market_data(trend="down"))
+        assert result.score < 0.5
+
+    def test_all_signal_keys_present(self):
+        result = self.analyzer.analyze("TEST", make_market_data())
+        for key in ["rsi", "bollinger", "sma_cross", "sma200_trend", "macd", "volume_relative"]:
+            assert key in result.signals
+
+    def test_metadata_contains_indicator_values(self):
+        result = self.analyzer.analyze("TEST", make_market_data())
+        for key in ["rsi", "sma20", "sma50", "sma200", "bb_low", "bb_high"]:
+            assert key in result.metadata
+        assert 0 <= result.metadata["rsi"] <= 100

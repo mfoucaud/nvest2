@@ -1,4 +1,6 @@
 import numpy as np
+from .base import Analyzer
+from .models import MarketData, SignalResult
 
 
 def _rsi(closes: np.ndarray, period: int = 14) -> float:
@@ -60,3 +62,60 @@ def _relative_volume(volumes: np.ndarray, period: int = 20) -> float:
     if avg == 0:
         return 1.0
     return float(volumes[-1]) / avg
+
+
+_SIGNAL_WEIGHTS = {
+    "rsi": 0.20,
+    "bollinger": 0.20,
+    "sma_cross": 0.20,
+    "sma200_trend": 0.15,
+    "macd": 0.15,
+    "volume_relative": 0.10,
+}
+
+
+class TechnicalAnalyzer(Analyzer):
+    def analyze(self, symbol: str, market_data: MarketData) -> SignalResult:
+        closes = market_data.closes
+        volumes = market_data.volumes
+        price = market_data.current_price
+        signals = {}
+
+        rsi_val = _rsi(closes)
+        signals["rsi"] = 1.0 if rsi_val < 35 else (-1.0 if rsi_val > 65 else 0.0)
+
+        bb_low, _, bb_high = _bollinger(closes)
+        signals["bollinger"] = 1.0 if price < bb_low else (-1.0 if price > bb_high else 0.0)
+
+        sma20 = _sma(closes, 20)
+        sma50 = _sma(closes, 50)
+        signals["sma_cross"] = 1.0 if sma20 > sma50 else -1.0
+
+        sma200 = _sma(closes, 200)
+        signals["sma200_trend"] = 1.0 if price > sma200 else -1.0
+
+        macd_line, signal_line = _macd(closes)
+        signals["macd"] = 1.0 if macd_line > signal_line else -1.0
+
+        rel_vol = _relative_volume(volumes)
+        signals["volume_relative"] = 1.0 if rel_vol > 1.5 else (-1.0 if rel_vol < 0.5 else 0.0)
+
+        raw = sum(signals[k] * _SIGNAL_WEIGHTS[k] for k in _SIGNAL_WEIGHTS)
+        score = (raw + 1.0) / 2.0
+
+        return SignalResult(
+            analyzer_name="technical",
+            score=round(score, 4),
+            signals=signals,
+            metadata={
+                "rsi": round(rsi_val, 2),
+                "sma20": round(sma20, 2),
+                "sma50": round(sma50, 2),
+                "sma200": round(sma200, 2),
+                "bb_low": round(bb_low, 2),
+                "bb_high": round(bb_high, 2),
+                "macd": round(macd_line, 4),
+                "macd_signal": round(signal_line, 4),
+                "rel_volume": round(rel_vol, 2),
+            },
+        )
