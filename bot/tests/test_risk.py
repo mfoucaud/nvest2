@@ -29,6 +29,7 @@ class TestRiskChecker:
         ok, reason, qty = self.checker.check(make_portfolio(0.5), {}, self.config, 100.0)
         assert ok is False
         assert reason == "insufficient_capital"
+        assert qty == 0
 
     def test_qty_too_small(self):
         # Prix 5000$ → floor(200/5000) = 0
