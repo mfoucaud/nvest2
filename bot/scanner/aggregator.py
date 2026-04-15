@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from .models import SignalResult, ScanResult
 
 
@@ -15,7 +15,7 @@ def aggregate(symbol: str, signal_results: list, confidence_threshold: float = 0
             decision="SKIP",
             score=0.0,
             signal_results=[],
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
 
     weighted_sum = 0.0
@@ -34,5 +34,5 @@ def aggregate(symbol: str, signal_results: list, confidence_threshold: float = 0
         decision=decision,
         score=round(score, 4),
         signal_results=signal_results,
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(timezone.utc),
     )

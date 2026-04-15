@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 import numpy as np
 
@@ -28,4 +28,4 @@ class ScanResult:
     decision: Literal["BUY", "SKIP"]
     score: float
     signal_results: list    # list[SignalResult]
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
