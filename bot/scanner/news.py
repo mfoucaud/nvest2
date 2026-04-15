@@ -1,3 +1,4 @@
+import socket
 import feedparser
 from datetime import datetime, timedelta, timezone
 from .models import MarketData, SignalResult
@@ -42,6 +43,7 @@ def _fetch_articles(symbol: str) -> list:
     for template in _RSS_TEMPLATES:
         url = template.format(symbol=symbol)
         try:
+            socket.setdefaulttimeout(5)
             feed = feedparser.parse(url)
             for entry in feed.entries:
                 try:
