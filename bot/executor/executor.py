@@ -60,7 +60,7 @@ def run_execution(
     for signal in buy_signals:
         symbol = signal.symbol
         try:
-            positions = state_store.read_state()
+            positions = dict(state_store.read_state())
             portfolio = state_store.read_portfolio() or _default_portfolio(config)
 
             buy_price = alpaca.get_latest_price(symbol)
