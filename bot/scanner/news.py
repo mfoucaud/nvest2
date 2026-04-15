@@ -32,3 +32,52 @@ def _score_headline(title: str) -> float:
     if total == 0:
         return 0.0
     return (pos - neg) / total
+
+
+def _fetch_articles(symbol: str) -> list:
+    articles = []
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=_WINDOW_HOURS)
+    seen = set()
+
+    for template in _RSS_TEMPLATES:
+        url = template.format(symbol=symbol)
+        try:
+            feed = feedparser.parse(url)
+            for entry in feed.entries:
+                try:
+                    pub = datetime(*entry.published_parsed[:6], tzinfo=timezone.utc)
+                    if pub >= cutoff and entry.title not in seen:
+                        seen.add(entry.title)
+                        articles.append(entry.title)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+    return articles
+
+
+class NewsAnalyzer(Analyzer):
+    def analyze(self, symbol: str, market_data: MarketData) -> SignalResult:
+        articles = _fetch_articles(symbol)
+
+        if not articles:
+            return SignalResult(
+                analyzer_name="news",
+                score=0.5,
+                signals={"article_count": 0, "sentiment": 0.0},
+            )
+
+        scores = [_score_headline(t) for t in articles]
+        sentiment = sum(scores) / len(scores)
+        score = (sentiment + 1.0) / 2.0
+
+        if len(articles) > 5:
+            score = min(1.0, score + 0.1)
+
+        return SignalResult(
+            analyzer_name="news",
+            score=round(score, 4),
+            signals={"article_count": len(articles), "sentiment": round(sentiment, 4)},
+            metadata={"articles": articles[:10]},
+        )
